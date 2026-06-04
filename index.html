@@ -1,0 +1,993 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>矢印クリック 5秒トレーナー</title>
+  <style>
+    :root {
+      --bg: #08111f;
+      --panel: rgba(13, 24, 42, 0.92);
+      --panel-2: rgba(18, 32, 52, 0.86);
+      --text: #f5f7fb;
+      --muted: #aab5c7;
+      --line: rgba(255,255,255,.16);
+      --gold: #f8d779;
+      --gold-2: #b7812e;
+      --blue: #4a8dff;
+      --green: #32d27f;
+      --red: #ff5f6d;
+      --yellow: #ffd35a;
+      --purple: #b17cff;
+      --shadow: rgba(0,0,0,.42);
+      --slot-size: clamp(48px, 8.8vw, 78px);
+      --font: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: var(--font);
+      background:
+        radial-gradient(circle at 50% 18%, rgba(61, 90, 152, .42), transparent 34rem),
+        radial-gradient(circle at 82% 78%, rgba(177, 124, 255, .16), transparent 34rem),
+        linear-gradient(135deg, #050815 0%, #0b1325 52%, #060a12 100%);
+    }
+
+    button, input { font: inherit; }
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: .78rem 1.05rem;
+      color: var(--text);
+      background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.07));
+      box-shadow: 0 8px 22px rgba(0,0,0,.22), inset 0 0 0 1px rgba(255,255,255,.14);
+      cursor: pointer;
+      transition: transform .12s ease, filter .12s ease, opacity .12s ease;
+      white-space: nowrap;
+    }
+    button:hover { filter: brightness(1.08); }
+    button:active { transform: translateY(1px) scale(.99); }
+    button:disabled { opacity: .45; cursor: not-allowed; filter: grayscale(.25); }
+    .primary { background: linear-gradient(180deg, #397cff, #1753ca); }
+    .success { background: linear-gradient(180deg, #2ccb80, #14945b); }
+    .danger { background: linear-gradient(180deg, #ff6270, #cf2439); }
+    .ghost { background: rgba(255,255,255,.06); }
+
+    .app {
+      width: min(1260px, calc(100% - 24px));
+      margin: 0 auto;
+      padding: 18px 0 30px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.4vw, 2.1rem);
+      letter-spacing: .02em;
+      line-height: 1.12;
+    }
+    .subtitle {
+      margin: .35rem 0 0;
+      color: var(--muted);
+      font-size: .95rem;
+      line-height: 1.55;
+    }
+    .header-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(315px, 410px) minmax(360px, 720px);
+      gap: 16px;
+      align-items: start;
+      justify-content: center;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: 0 18px 48px var(--shadow);
+      overflow: hidden;
+      backdrop-filter: blur(12px);
+    }
+    .panel-body { padding: 16px; }
+    .section-title {
+      margin: 0 0 12px;
+      color: #dce5f6;
+      font-size: .94rem;
+      font-weight: 760;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+
+    .status-grid {
+      display: grid;
+      grid-template-columns: 1.05fr .95fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .metric {
+      border-radius: 18px;
+      padding: 12px;
+      background: rgba(255,255,255,.06);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+      min-height: 78px;
+    }
+    .metric .label { color: var(--muted); font-size: .78rem; }
+    .metric .value { font-size: clamp(1.4rem, 3.2vw, 2rem); font-weight: 850; margin-top: 4px; line-height: 1; }
+    .timer-value { font-variant-numeric: tabular-nums; }
+    .timer-ok { color: var(--green); }
+    .timer-warn { color: var(--yellow); }
+    .timer-bad { color: var(--red); }
+
+    .timer-bar {
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.09);
+      overflow: hidden;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+      margin: 10px 0 14px;
+    }
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #30d383, #f4d35e, #ff5d69);
+      transform-origin: left center;
+      transition: width .08s linear;
+    }
+
+    .prompt-card {
+      border-radius: 22px;
+      background: rgba(0,0,0,.2);
+      border: 1px solid rgba(255,255,255,.10);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .prompt-label {
+      color: var(--muted);
+      font-size: .82rem;
+      margin-bottom: 8px;
+      letter-spacing: .04em;
+    }
+    .prompt-arrows {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      min-height: 88px;
+    }
+    .prompt-arrow {
+      display: grid;
+      place-items: center;
+      width: clamp(64px, 18vw, 94px);
+      height: clamp(64px, 18vw, 94px);
+      border-radius: 50%;
+      border: 3px solid rgba(248,215,121,.95);
+      background: radial-gradient(circle at 35% 28%, rgba(255,255,255,.18), rgba(30,38,51,.83));
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), 0 10px 22px rgba(0,0,0,.28), 0 0 22px rgba(248,215,121,.16);
+      color: var(--gold);
+      font-size: clamp(2.15rem, 7vw, 3.4rem);
+      line-height: 1;
+      font-weight: 950;
+      text-shadow: 0 2px 0 rgba(0,0,0,.45);
+      position: relative;
+    }
+    .prompt-arrow::after {
+      content: attr(data-order);
+      position: absolute;
+      left: 50%;
+      bottom: -1.15rem;
+      transform: translateX(-50%);
+      color: #eaf1ff;
+      font-size: .72rem;
+      letter-spacing: .08em;
+      white-space: nowrap;
+      opacity: .88;
+    }
+    .prompt-placeholder {
+      color: var(--muted);
+      min-height: 88px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      line-height: 1.6;
+    }
+    .order-note {
+      margin-top: 18px;
+      color: #eaf1ff;
+      font-size: .9rem;
+      line-height: 1.55;
+      text-align: center;
+    }
+    .order-note strong { color: var(--gold); }
+
+    .message {
+      min-height: 3.1rem;
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: rgba(0,0,0,.18);
+      border: 1px solid rgba(255,255,255,.08);
+      line-height: 1.45;
+      color: #eaf1ff;
+      margin-bottom: 12px;
+    }
+    .message strong { color: var(--gold); }
+    .message .ok { color: var(--green); font-weight: 850; }
+    .message .ng { color: var(--red); font-weight: 850; }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+
+    .settings {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+    .setting-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      color: #dbe4f6;
+      font-size: .93rem;
+    }
+    .setting-row small { display: block; color: var(--muted); margin-top: 2px; line-height: 1.45; }
+    .setting-row input[type="number"] {
+      width: 82px;
+      color: var(--text);
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.16);
+      border-radius: 12px;
+      padding: .5rem .6rem;
+    }
+    .setting-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: #397cff; }
+
+    .mapping-details {
+      margin-top: 14px;
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+    }
+    .mapping-details summary {
+      color: #dce5f6;
+      cursor: pointer;
+      font-weight: 760;
+      letter-spacing: .03em;
+      user-select: none;
+    }
+    .legend {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-radius: 14px;
+      background: rgba(255,255,255,.045);
+      border: 1px solid rgba(255,255,255,.07);
+      padding: 8px 10px;
+      font-size: .86rem;
+      color: #e6edf9;
+    }
+    .legend-item span:first-child { color: var(--muted); }
+    .legend-arrows { letter-spacing: .08em; color: var(--gold); font-weight: 800; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .stat {
+      border-radius: 16px;
+      background: rgba(255,255,255,.045);
+      border: 1px solid rgba(255,255,255,.07);
+      padding: 10px;
+      text-align: center;
+    }
+    .stat .num { font-weight: 850; font-variant-numeric: tabular-nums; }
+    .stat .cap { color: var(--muted); font-size: .74rem; margin-top: 2px; }
+
+    .board-panel { position: relative; padding: 14px; }
+    .board-shell {
+      display: grid;
+      place-items: center;
+      width: 100%;
+    }
+    .board {
+      position: relative;
+      width: min(100%, 700px);
+      aspect-ratio: 1 / 1;
+      border-radius: 28px;
+      overflow: hidden;
+      background:
+        linear-gradient(0deg, rgba(255,255,255,.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px),
+        radial-gradient(circle at center, rgba(45, 75, 120, .72) 0 3%, transparent 3.5% 100%),
+        radial-gradient(circle at center, transparent 0 29%, rgba(255,255,255,.08) 29.5% 30.5%, transparent 31% 100%),
+        conic-gradient(from 45deg, rgba(255,255,255,.06), rgba(255,255,255,0), rgba(255,255,255,.055), rgba(255,255,255,0), rgba(255,255,255,.06)),
+        radial-gradient(circle at center, #152238, #0d1829 64%, #091020 100%);
+      background-size: 56px 56px, 56px 56px, auto, auto, auto, auto;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), inset 0 0 64px rgba(0,0,0,.4);
+      touch-action: manipulation;
+      user-select: none;
+    }
+    .board::before, .board::after {
+      content: "";
+      position: absolute;
+      inset: 50% auto auto 50%;
+      width: 86%;
+      height: 2px;
+      background: rgba(255,255,255,.11);
+      transform-origin: left center;
+      pointer-events: none;
+    }
+    .board::before { transform: rotate(0deg) translateX(-50%); }
+    .board::after { transform: rotate(90deg) translateX(-50%); }
+    .compass {
+      position: absolute;
+      display: grid;
+      place-items: center;
+      width: clamp(34px, 6vw, 52px);
+      height: clamp(34px, 6vw, 52px);
+      border-radius: 50%;
+      border: 2px solid currentColor;
+      font-weight: 850;
+      opacity: .65;
+      text-shadow: 0 2px 9px rgba(0,0,0,.45);
+      pointer-events: none;
+    }
+    .compass.a { top: 4.2%; left: 50%; transform: translateX(-50%); color: #ff6376; }
+    .compass.b { top: 50%; right: 4.2%; transform: translateY(-50%); color: #cbd95a; }
+    .compass.c { bottom: 4.2%; left: 50%; transform: translateX(-50%); color: #5795ff; }
+    .compass.d { top: 50%; left: 4.2%; transform: translateY(-50%); color: #ad70ff; }
+
+    .arrow-slot {
+      position: absolute;
+      left: calc(var(--x) * 1%);
+      top: calc(var(--y) * 1%);
+      width: var(--slot-size);
+      height: var(--slot-size);
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      border: 2.5px solid rgba(248,215,121,.88);
+      background: radial-gradient(circle at 35% 28%, rgba(255,255,255,.18), rgba(29,38,52,.78));
+      color: var(--gold);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.15), 0 8px 20px rgba(0,0,0,.28), 0 0 18px rgba(248,215,121,.12);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      z-index: 3;
+      transition: transform .11s ease, border-color .11s ease, background .11s ease, box-shadow .11s ease, opacity .11s ease;
+    }
+    .arrow-slot:hover { transform: translate(-50%, -50%) scale(1.045); border-color: #fff0a3; }
+    .arrow-slot:active { transform: translate(-50%, -50%) scale(.99); }
+    .arrow-slot[disabled] { cursor: default; opacity: .86; }
+    .arrow-symbol {
+      display: block;
+      line-height: 1;
+      font-size: clamp(1.9rem, 6.4vw, 3.1rem);
+      font-weight: 950;
+      text-shadow: 0 2px 0 rgba(0,0,0,.45), 0 0 12px rgba(248,215,121,.28);
+      margin-top: -.02em;
+    }
+    .slot-label {
+      position: absolute;
+      left: 50%;
+      bottom: -1.15rem;
+      transform: translateX(-50%);
+      color: rgba(232,238,250,.78);
+      font-size: clamp(.54rem, 1.5vw, .72rem);
+      line-height: 1;
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity .12s ease;
+      pointer-events: none;
+      text-shadow: 0 2px 7px rgba(0,0,0,.55);
+    }
+    .show-hints .slot-label, .reveal .slot-label { opacity: 1; }
+    .arrow-slot.selected {
+      border-color: var(--blue);
+      background: radial-gradient(circle at 35% 28%, rgba(255,255,255,.24), rgba(44,95,177,.72));
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), 0 0 0 6px rgba(74,141,255,.18), 0 12px 26px rgba(0,0,0,.33);
+    }
+    .arrow-slot.correct {
+      border-color: var(--green);
+      background: radial-gradient(circle at 35% 28%, rgba(255,255,255,.24), rgba(25,121,75,.78));
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), 0 0 0 6px rgba(50,210,127,.16), 0 12px 26px rgba(0,0,0,.31);
+    }
+    .arrow-slot.wrong {
+      border-color: var(--red);
+      background: radial-gradient(circle at 35% 28%, rgba(255,255,255,.2), rgba(153,31,43,.78));
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), 0 0 0 6px rgba(255,95,109,.15), 0 12px 26px rgba(0,0,0,.31);
+    }
+    .arrow-slot.expected {
+      border-color: var(--yellow);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), 0 0 0 7px rgba(255,211,90,.18), 0 12px 26px rgba(0,0,0,.31);
+    }
+    .order-badge {
+      position: absolute;
+      right: -6px;
+      top: -7px;
+      display: none;
+      place-items: center;
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: 50%;
+      color: #07111d;
+      background: #fff0a3;
+      border: 2px solid rgba(13,24,42,.92);
+      font-size: .85rem;
+      font-weight: 950;
+      box-shadow: 0 4px 12px rgba(0,0,0,.34);
+    }
+    .arrow-slot.selected .order-badge,
+    .arrow-slot.correct .order-badge,
+    .arrow-slot.wrong .order-badge,
+    .arrow-slot.expected .order-badge { display: grid; }
+
+    .answer-line {
+      margin: 12px 4px 0;
+      color: var(--muted);
+      font-size: .88rem;
+      line-height: 1.55;
+    }
+    .answer-line kbd {
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,.2);
+      background: rgba(255,255,255,.08);
+      padding: .08rem .38rem;
+      color: #fff;
+      font-size: .8em;
+    }
+
+    @media (max-width: 980px) {
+      header { grid-template-columns: 1fr; }
+      .header-actions { justify-content: flex-start; }
+      .layout { grid-template-columns: 1fr; }
+      .board-panel { order: 1; }
+      .side-panel { order: 2; }
+    }
+    @media (max-width: 560px) {
+      .app { width: min(100% - 14px, 1260px); padding-top: 10px; }
+      .panel { border-radius: 20px; }
+      .panel-body { padding: 12px; }
+      .board-panel { padding: 8px; }
+      .status-grid { grid-template-columns: 1fr 1fr; }
+      .legend { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: repeat(3, 1fr); }
+      .arrow-slot { border-width: 2px; }
+      .order-badge { width: 1.45rem; height: 1.45rem; font-size: .74rem; right: -5px; top: -5px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>矢印クリック 5秒トレーナー</h1>
+        <p class="subtitle">自分についた2つの矢印を見て、対応する2箇所を16個の候補からクリックします。異なる矢印は、表示の左側を1回目、右側を2回目として判定します。</p>
+      </div>
+      <div class="header-actions">
+        <button id="newRoundTop" class="primary">問題開始</button>
+        <button id="resetStats" class="ghost">記録リセット</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel side-panel">
+        <div class="panel-body">
+          <p class="section-title">現在の問題</p>
+          <div class="status-grid">
+            <div class="metric">
+              <div class="label">残り時間</div>
+              <div id="timerValue" class="value timer-value timer-ok">5.00</div>
+            </div>
+            <div class="metric">
+              <div class="label">クリック数</div>
+              <div id="clickValue" class="value">0/2</div>
+            </div>
+          </div>
+          <div class="timer-bar" aria-hidden="true"><div id="timerFill" class="timer-fill"></div></div>
+
+          <div class="prompt-card" aria-live="polite">
+            <div class="prompt-label">ついた矢印</div>
+            <div id="promptArrows" class="prompt-arrows">
+              <div class="prompt-placeholder">「問題開始」を押すと<br>2つの矢印が表示されます。</div>
+            </div>
+            <div id="orderNote" class="order-note">異なる矢印は <strong>左 → 右</strong> の順にクリックします。</div>
+          </div>
+
+          <div id="message" class="message">「問題開始」を押すと、5秒計測が始まります。</div>
+          <div class="controls">
+            <button id="newRound" class="primary">問題開始</button>
+            <button id="undoClick" class="ghost" disabled>1手戻す</button>
+            <button id="revealAnswer" class="ghost" disabled>答え表示</button>
+          </div>
+
+          <div class="stats" aria-label="成績">
+            <div class="stat"><div id="statSuccess" class="num">0/0</div><div class="cap">成功 / 総数</div></div>
+            <div class="stat"><div id="statBest" class="num">—</div><div class="cap">ベスト</div></div>
+            <div class="stat"><div id="statStreak" class="num">0</div><div class="cap">連続成功</div></div>
+          </div>
+
+          <div class="settings">
+            <p class="section-title">設定</p>
+            <label class="setting-row">
+              <span>制限時間 <small>本番想定は 5.0 秒。短くすると反射練習になります。</small></span>
+              <input id="timeLimit" type="number" min="1" max="20" step="0.5" value="5" />
+            </label>
+            <label class="setting-row">
+              <span>異なる矢印の左右をランダム化 <small>例：上左が「← ↑」として出ることがあります。</small></span>
+              <input id="randomizeOrder" type="checkbox" checked />
+            </label>
+            <label class="setting-row">
+              <span>配置ヒントを常時表示 <small>各ペアの名前を候補の近くに薄く表示します。</small></span>
+              <input id="showHints" type="checkbox" />
+            </label>
+          </div>
+
+          <details class="mapping-details">
+            <summary>配置対応表を開く</summary>
+            <div class="legend" id="legend"></div>
+          </details>
+          <p class="answer-line">操作：候補をクリックまたはタップします。1手戻す、または選択済みの候補をもう一度クリックすると取り消せます。</p>
+        </div>
+      </section>
+
+      <section class="panel board-panel">
+        <div class="board-shell">
+          <div id="board" class="board" aria-label="矢印クリック盤">
+            <div class="compass a">A</div>
+            <div class="compass b">B</div>
+            <div class="compass c">C</div>
+            <div class="compass d">D</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const PAIRS = [
+      {
+        id: "up-up",
+        canonical: "↑↑",
+        name: "上上",
+        posName: "右下外",
+        slots: [
+          { id: "uu-1", arrow: "↑", x: 90, y: 70 },
+          { id: "uu-2", arrow: "↑", x: 90, y: 90 },
+        ],
+      },
+      {
+        id: "right-right",
+        canonical: "→→",
+        name: "右右",
+        posName: "左下外",
+        slots: [
+          { id: "rr-1", arrow: "→", x: 10, y: 90 },
+          { id: "rr-2", arrow: "→", x: 29, y: 90 },
+        ],
+      },
+      {
+        id: "down-down",
+        canonical: "↓↓",
+        name: "下下",
+        posName: "左上外",
+        slots: [
+          { id: "dd-1", arrow: "↓", x: 10, y: 10 },
+          { id: "dd-2", arrow: "↓", x: 10, y: 29 },
+        ],
+      },
+      {
+        id: "left-left",
+        canonical: "←←",
+        name: "左左",
+        posName: "右上外",
+        slots: [
+          { id: "ll-1", arrow: "←", x: 71, y: 10 },
+          { id: "ll-2", arrow: "←", x: 90, y: 10 },
+        ],
+      },
+      {
+        id: "up-left",
+        canonical: "↑←",
+        name: "上左",
+        posName: "左上内",
+        slots: [
+          { id: "ul-up", arrow: "↑", x: 29, y: 29 },
+          { id: "ul-left", arrow: "←", x: 29, y: 10 },
+        ],
+      },
+      {
+        id: "left-down",
+        canonical: "←↓",
+        name: "左下",
+        posName: "左下内",
+        slots: [
+          { id: "ld-left", arrow: "←", x: 29, y: 71 },
+          { id: "ld-down", arrow: "↓", x: 10, y: 71 },
+        ],
+      },
+      {
+        id: "down-right",
+        canonical: "↓→",
+        name: "下右",
+        posName: "右下内",
+        slots: [
+          { id: "dr-down", arrow: "↓", x: 71, y: 71 },
+          { id: "dr-right", arrow: "→", x: 71, y: 90 },
+        ],
+      },
+      {
+        id: "right-up",
+        canonical: "→↑",
+        name: "右上",
+        posName: "右上内",
+        slots: [
+          { id: "ru-right", arrow: "→", x: 71, y: 29 },
+          { id: "ru-up", arrow: "↑", x: 90, y: 29 },
+        ],
+      },
+    ];
+
+    const STORAGE_KEY = "arrowClickTrainer.stats.v2";
+
+    const els = {
+      board: document.getElementById("board"),
+      timerValue: document.getElementById("timerValue"),
+      timerFill: document.getElementById("timerFill"),
+      clickValue: document.getElementById("clickValue"),
+      promptArrows: document.getElementById("promptArrows"),
+      orderNote: document.getElementById("orderNote"),
+      message: document.getElementById("message"),
+      newRound: document.getElementById("newRound"),
+      newRoundTop: document.getElementById("newRoundTop"),
+      undoClick: document.getElementById("undoClick"),
+      revealAnswer: document.getElementById("revealAnswer"),
+      timeLimit: document.getElementById("timeLimit"),
+      randomizeOrder: document.getElementById("randomizeOrder"),
+      showHints: document.getElementById("showHints"),
+      legend: document.getElementById("legend"),
+      statSuccess: document.getElementById("statSuccess"),
+      statBest: document.getElementById("statBest"),
+      statStreak: document.getElementById("statStreak"),
+      resetStats: document.getElementById("resetStats"),
+    };
+
+    let round = freshRound();
+    let stats = loadStats();
+
+    function freshRound() {
+      return {
+        running: false,
+        finished: false,
+        startTime: 0,
+        timerId: null,
+        timeLimit: 5,
+        pair: null,
+        display: "",
+        expectedIds: [],
+        clicks: [],
+      };
+    }
+
+    function loadStats() {
+      try {
+        return { rounds: 0, success: 0, best: null, streak: 0, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") };
+      } catch {
+        return { rounds: 0, success: 0, best: null, streak: 0 };
+      }
+    }
+
+    function saveStats() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(stats));
+      renderStats();
+    }
+
+    function renderStats() {
+      els.statSuccess.textContent = `${stats.success}/${stats.rounds}`;
+      els.statBest.textContent = stats.best == null ? "—" : `${formatTime(stats.best)}s`;
+      els.statStreak.textContent = String(stats.streak);
+    }
+
+    function formatTime(seconds) {
+      return seconds.toFixed(2);
+    }
+
+    function clamp(x, lo, hi) {
+      return Math.max(lo, Math.min(hi, x));
+    }
+
+    function sample(array) {
+      return array[Math.floor(Math.random() * array.length)];
+    }
+
+    function orderedDisplayFor(pair) {
+      const chars = [...pair.canonical];
+      const mixed = chars[0] !== chars[1];
+      if (mixed && els.randomizeOrder.checked && Math.random() < 0.5) chars.reverse();
+      return chars.join("");
+    }
+
+    function expectedIdsFor(pair, display) {
+      const chars = [...display];
+      if (chars[0] === chars[1]) return pair.slots.map(slot => slot.id);
+      return chars.map(ch => pair.slots.find(slot => slot.arrow === ch).id);
+    }
+
+    function isSameArrowRound() {
+      return round.display && round.display[0] === round.display[1];
+    }
+
+    function renderBoard() {
+      for (const pair of PAIRS) {
+        for (const slot of pair.slots) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "arrow-slot";
+          button.id = `slot-${slot.id}`;
+          button.dataset.slotId = slot.id;
+          button.dataset.pairId = pair.id;
+          button.dataset.arrow = slot.arrow;
+          button.style.setProperty("--x", slot.x);
+          button.style.setProperty("--y", slot.y);
+          button.setAttribute("aria-label", `${pair.name} ${slot.arrow}`);
+          button.innerHTML = `<span class="arrow-symbol">${slot.arrow}</span><span class="order-badge"></span><span class="slot-label">${pair.name}</span>`;
+          button.addEventListener("click", () => handleSlotClick(slot.id));
+          els.board.appendChild(button);
+        }
+      }
+    }
+
+    function renderLegend() {
+      els.legend.innerHTML = PAIRS.map(pair => `
+        <div class="legend-item"><span>${pair.posName}</span><span class="legend-arrows">${pair.canonical} ${pair.name}</span></div>
+      `).join("");
+    }
+
+    function renderPrompt() {
+      if (!round.display) {
+        els.promptArrows.innerHTML = `<div class="prompt-placeholder">「問題開始」を押すと<br>2つの矢印が表示されます。</div>`;
+        els.orderNote.innerHTML = `異なる矢印は <strong>左 → 右</strong> の順にクリックします。`;
+        return;
+      }
+      const chars = [...round.display];
+      els.promptArrows.innerHTML = chars.map((ch, index) => `
+        <div class="prompt-arrow" data-order="${index + 1}回目">${ch}</div>
+      `).join("");
+      if (chars[0] === chars[1]) {
+        els.orderNote.innerHTML = `同じ矢印なので、対応する2箇所は <strong>どちらからでもOK</strong> です。`;
+      } else {
+        els.orderNote.innerHTML = `異なる矢印なので、<strong>左の${chars[0]}を1回目</strong>、<strong>右の${chars[1]}を2回目</strong> にクリックします。`;
+      }
+    }
+
+    function startRound() {
+      clearTimer();
+      round = freshRound();
+      round.running = true;
+      round.timeLimit = clamp(Number(els.timeLimit.value) || 5, 1, 20);
+      els.timeLimit.value = round.timeLimit;
+      round.pair = sample(PAIRS);
+      round.display = orderedDisplayFor(round.pair);
+      round.expectedIds = expectedIdsFor(round.pair, round.display);
+      round.startTime = performance.now();
+
+      resetBoardState();
+      renderPrompt();
+      updateClickCount();
+      setControls(true);
+      setMessage(`2箇所をクリックしてください。`, "");
+      els.board.classList.toggle("show-hints", els.showHints.checked);
+      els.board.classList.remove("reveal");
+      tick();
+    }
+
+    function setControls(active) {
+      els.undoClick.disabled = !active || round.clicks.length === 0;
+      els.revealAnswer.disabled = !active;
+    }
+
+    function tick() {
+      if (!round.running) return;
+      const elapsed = getElapsed();
+      const left = Math.max(0, round.timeLimit - elapsed);
+      els.timerValue.textContent = formatTime(left);
+      els.timerFill.style.width = `${100 * left / round.timeLimit}%`;
+      els.timerValue.classList.toggle("timer-ok", left > round.timeLimit * .5);
+      els.timerValue.classList.toggle("timer-warn", left <= round.timeLimit * .5 && left > 1.25);
+      els.timerValue.classList.toggle("timer-bad", left <= 1.25);
+      if (left <= 0) {
+        finishRound({ timeUp: true });
+        return;
+      }
+      round.timerId = requestAnimationFrame(tick);
+    }
+
+    function clearTimer() {
+      if (round.timerId) cancelAnimationFrame(round.timerId);
+      round.timerId = null;
+    }
+
+    function getElapsed() {
+      return (performance.now() - round.startTime) / 1000;
+    }
+
+    function resetBoardState() {
+      document.querySelectorAll(".arrow-slot").forEach(button => {
+        button.classList.remove("selected", "correct", "wrong", "expected");
+        button.disabled = false;
+        button.querySelector(".order-badge").textContent = "";
+      });
+    }
+
+    function updateClickCount() {
+      els.clickValue.textContent = `${round.clicks.length}/2`;
+      els.undoClick.disabled = !round.running || round.finished || round.clicks.length === 0;
+    }
+
+    function handleSlotClick(slotId) {
+      if (!round.running || round.finished) return;
+      const existingIndex = round.clicks.indexOf(slotId);
+      if (existingIndex >= 0) {
+        round.clicks.splice(existingIndex, 1);
+        paintSelections();
+        updateClickCount();
+        return;
+      }
+      if (round.clicks.length >= 2) return;
+      round.clicks.push(slotId);
+      paintSelections();
+      updateClickCount();
+      if (round.clicks.length === 2) {
+        window.setTimeout(() => {
+          if (round.running && !round.finished && round.clicks.length === 2) finishRound({ auto: true });
+        }, 80);
+      }
+    }
+
+    function undoClick() {
+      if (!round.running || round.finished || round.clicks.length === 0) return;
+      round.clicks.pop();
+      paintSelections();
+      updateClickCount();
+      setMessage("1手戻しました。", "");
+    }
+
+    function paintSelections() {
+      document.querySelectorAll(".arrow-slot").forEach(button => {
+        button.classList.remove("selected", "correct", "wrong", "expected");
+        button.querySelector(".order-badge").textContent = "";
+      });
+      round.clicks.forEach((slotId, index) => {
+        const button = document.getElementById(`slot-${slotId}`);
+        if (button) {
+          button.classList.add("selected");
+          button.querySelector(".order-badge").textContent = String(index + 1);
+        }
+      });
+    }
+
+    function evaluate() {
+      const clicked = [...round.clicks];
+      const expected = [...round.expectedIds];
+      if (clicked.length !== 2) return false;
+      if (isSameArrowRound()) {
+        return clicked.every(id => expected.includes(id)) && new Set(clicked).size === 2;
+      }
+      return clicked[0] === expected[0] && clicked[1] === expected[1];
+    }
+
+    function finishRound({ timeUp = false, revealOnly = false } = {}) {
+      if ((!round.running && !revealOnly) || !round.pair) return;
+      const elapsed = getElapsed();
+      const success = !timeUp && !revealOnly && evaluate() && elapsed <= round.timeLimit;
+
+      clearTimer();
+      round.running = false;
+      round.finished = true;
+      document.querySelectorAll(".arrow-slot").forEach(button => { button.disabled = true; });
+      els.board.classList.add("reveal");
+      revealBoard();
+      setControls(false);
+
+      if (!revealOnly) {
+        stats.rounds += 1;
+        if (success) {
+          stats.success += 1;
+          stats.streak += 1;
+          stats.best = stats.best == null ? elapsed : Math.min(stats.best, elapsed);
+        } else {
+          stats.streak = 0;
+        }
+        saveStats();
+      }
+
+      if (revealOnly) {
+        setMessage(answerMessage(`答え表示：経過 ${formatTime(elapsed)} 秒です。`), "");
+      } else if (success) {
+        setMessage(`<span class="ok">成功</span>：<strong>${formatTime(elapsed)}秒</strong>で正解です。`, "success");
+      } else if (timeUp) {
+        setMessage(answerMessage(`時間切れ：正しい2箇所を黄色で表示しています。`), "danger");
+      } else {
+        setMessage(answerMessage(`不正解：正しい2箇所を黄色で表示しています。`), "danger");
+      }
+      updateClickCount();
+    }
+
+    function revealBoard() {
+      document.querySelectorAll(".arrow-slot").forEach(button => {
+        button.classList.remove("selected", "correct", "wrong", "expected");
+        button.querySelector(".order-badge").textContent = "";
+      });
+
+      const correct = evaluate();
+      round.clicks.forEach((slotId, index) => {
+        const button = document.getElementById(`slot-${slotId}`);
+        if (!button) return;
+        button.classList.add(correct ? "correct" : "wrong");
+        button.querySelector(".order-badge").textContent = String(index + 1);
+      });
+
+      if (!correct) {
+        round.expectedIds.forEach((slotId, index) => {
+          const button = document.getElementById(`slot-${slotId}`);
+          if (!button) return;
+          button.classList.add("expected");
+          if (!isSameArrowRound()) {
+            button.querySelector(".order-badge").textContent = String(index + 1);
+          } else {
+            button.querySelector(".order-badge").textContent = "OK";
+          }
+        });
+      }
+    }
+
+    function answerMessage(prefix) {
+      const display = [...round.display].join(" ");
+      if (isSameArrowRound()) {
+        return `${prefix}<br>問題：<strong>${display}</strong>。同じ矢印なので、黄色の2箇所はどちらからクリックしても正解です。`;
+      }
+      const first = document.querySelector(`#slot-${round.expectedIds[0]} .arrow-symbol`)?.textContent || round.display[0];
+      const second = document.querySelector(`#slot-${round.expectedIds[1]} .arrow-symbol`)?.textContent || round.display[1];
+      return `${prefix}<br>問題：<strong>${display}</strong>。正解順は <strong>1:${first}</strong> → <strong>2:${second}</strong> です。`;
+    }
+
+    function setMessage(html) {
+      els.message.innerHTML = html;
+    }
+
+    els.newRound.addEventListener("click", startRound);
+    els.newRoundTop.addEventListener("click", startRound);
+    els.undoClick.addEventListener("click", undoClick);
+    els.revealAnswer.addEventListener("click", () => finishRound({ revealOnly: true }));
+    els.showHints.addEventListener("change", () => els.board.classList.toggle("show-hints", els.showHints.checked));
+    els.resetStats.addEventListener("click", () => {
+      stats = { rounds: 0, success: 0, best: null, streak: 0 };
+      saveStats();
+      setMessage("記録をリセットしました。", "");
+    });
+
+    renderBoard();
+    renderLegend();
+    renderStats();
+    renderPrompt();
+    els.board.classList.toggle("show-hints", els.showHints.checked);
+    els.timerValue.textContent = formatTime(Number(els.timeLimit.value) || 5);
+  </script>
+</body>
+</html>
